@@ -143,35 +143,31 @@ class SimuladorArmazenamentoCelular:
 
     def manter_aberto(self):
         plt.ioff()
-        plt.show()
+        plt.show() 
+        
+    @staticmethod
+    def converter_unidade(valor: float, de: str, para: str, binario: bool = False) -> float:
+        """Converte valores entre B, KB, MB, GB e TB."""
+        base = 1024 if binario else 1000
+        unidades = {
+            'B': 0,
+            'KB': 1,
+            'MB': 2,
+            'GB': 3,
+            'TB': 4
+        }
 
-    def converter_unidade(valor, de=str, para=str, binario: bool = False):
-        """
-        Converte valores entre B, KB, MB, GB e TB.
-        binario=False -> base 1000 (padrão comercial de HDs/SSDs/celulares)
-        binario=True  -> base 1024 (padrão KiB, MiB, GiB, TiB)
-        """
-    base = 1024 if binario else 1000
-    unidades = {
-        'B': 0,
-        'KB': 1,
-        'MB': 2,
-        'GB': 3,
-        'TB': 4
-    }
+        de = de.upper().strip()
+        para = para.upper().strip()
 
-    de = de.upper().strip()
-    para = para.upper().strip()
+        if de not in unidades or para not in unidades:
+            raise ValueError("Unidade inválida. Use: 'B', 'KB', 'MB', 'GB' ou 'TB'.")
 
-    if de not in unidades or para not in unidades:
-        raise ValueError("Unidade inválida. Use: 'B', 'KB', 'MB', 'GB' ou 'TB'.")
+        em_bytes = valor * (base ** unidades[de])
+        resultado = em_bytes / (base ** unidades[para])
+        return resultado
 
-    # Converte primeiro para Bytes e depois para a unidade de destino
-    em_bytes = valor * (base ** unidades[de])
-    resultado = em_bytes / (base ** unidades[para])
-    print(f"{valor} {de} = {resultado} {para}")
-
-
+    @staticmethod
     def formatar_tamanho(valor_bytes: float, binario: bool = False) -> str:
         """Escolhe automaticamente a melhor unidade legível para exibir."""
         base = 1024 if binario else 1000
@@ -183,15 +179,19 @@ class SimuladorArmazenamentoCelular:
 
 # --- Testando a Simulação ---
 if __name__ == "__main__":
-    celular = SimuladorArmazenamentoCelular(capacidade_gb=128) 
+    celular = SimuladorArmazenamentoCelular(capacidade_gb=128)
     celular._atualizar_grafico("Dispositivo iniciado")
 
     celular.adicionar("Sistema", 18.5)
     celular.adicionar("Apps", 34.0)
     celular.adicionar("Fotos e Vídeos", 42.0)
     celular.adicionar("Jogos", 20.0)
-    celular.adicionar("Filme 4K", 25.0)  # Vai alertar falta de espaço
-    celular.remover("Jogos")             # Libera espaço e as camadas acima descem
-    celular.adicionar("Filme 4K", 25.0)  # Agora cabe perfeitamente
+    celular.adicionar("Filme 4K", 25.0)
+
+    # Exemplo usando o conversor antes de adicionar (ex: 5000 MB -> GB)
+    tamanho_em_gb = celular.converter_unidade(5000, 'MB', 'GB')
+    celular.remover("Jogos")
+    celular.adicionar("Filme 4K", 25.0)
+    celular.adicionar("Backup Zip", tamanho_em_gb)
 
     celular.manter_aberto()
